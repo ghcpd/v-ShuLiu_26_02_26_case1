@@ -163,56 +163,37 @@ class TestNoneOption:
 
 
 class TestBuildEquivalence:
-    """Make sure that building a table row-by-row and column-by-column yield the same
-    results"""
+    """Make sure that building a table row-by-row and column-by-column yield the same results"""
 
-    @pytest.mark.parametrize(
-        ["left_hand", "right_hand"],
-        [
-            (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("col_prettytable"),
-            ),
-            (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("mix_prettytable"),
-            ),
-        ],
-    )
-    def test_equivalence_ASCII(self, left_hand: PrettyTable, right_hand: PrettyTable):
-        assert left_hand.get_string() == right_hand.get_string()
+    def test_equivalence_ascii_row_col(
+        self, row_prettytable: PrettyTable, col_prettytable: PrettyTable
+    ):
+        assert row_prettytable.get_string() == col_prettytable.get_string()
 
-    @pytest.mark.parametrize(
-        ["left_hand", "right_hand"],
-        [
-            (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("col_prettytable"),
-            ),
-            (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("mix_prettytable"),
-            ),
-        ],
-    )
-    def test_equivalence_HTML(self, left_hand: PrettyTable, right_hand: PrettyTable):
-        assert left_hand.get_html_string() == right_hand.get_html_string()
+    def test_equivalence_ascii_row_mix(
+        self, row_prettytable: PrettyTable, mix_prettytable: PrettyTable
+    ):
+        assert row_prettytable.get_string() == mix_prettytable.get_string()
 
-    @pytest.mark.parametrize(
-        ["left_hand", "right_hand"],
-        [
-            (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("col_prettytable"),
-            ),
-            (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("mix_prettytable"),
-            ),
-        ],
-    )
-    def test_equivalence_latex(self, left_hand: PrettyTable, right_hand: PrettyTable):
-        assert left_hand.get_latex_string() == right_hand.get_latex_string()
+    def test_equivalence_html_row_col(
+        self, row_prettytable: PrettyTable, col_prettytable: PrettyTable
+    ):
+        assert row_prettytable.get_html_string() == col_prettytable.get_html_string()
+
+    def test_equivalence_html_row_mix(
+        self, row_prettytable: PrettyTable, mix_prettytable: PrettyTable
+    ):
+        assert row_prettytable.get_html_string() == mix_prettytable.get_html_string()
+
+    def test_equivalence_latex_row_col(
+        self, row_prettytable: PrettyTable, col_prettytable: PrettyTable
+    ):
+        assert row_prettytable.get_latex_string() == col_prettytable.get_latex_string()
+
+    def test_equivalence_latex_row_mix(
+        self, row_prettytable: PrettyTable, mix_prettytable: PrettyTable
+    ):
+        assert row_prettytable.get_latex_string() == mix_prettytable.get_latex_string()
 
 
 class TestDeleteColumn:
@@ -1499,12 +1480,8 @@ def emoji_pretty_table():
 
 
 class TestMultiPattern:
-    @pytest.mark.parametrize(
-        ["pt", "expected_output", "test_type"],
-        [
-            (
-                pytest.lazy_fixture("city_data_prettytable"),
-                """
+    def test_multi_pattern_outputs_english_table(self, city_data_prettytable: PrettyTable):
+        expected_output = """
 +-----------+------+------------+-----------------+
 | City name | Area | Population | Annual Rainfall |
 +-----------+------+------------+-----------------+
@@ -1516,12 +1493,14 @@ class TestMultiPattern:
 | Melbourne | 1566 |  3806092   |      646.9      |
 |   Perth   | 5386 |  1554769   |      869.4      |
 +-----------+------+------------+-----------------+
-""",
-                "English Table",
-            ),
-            (
-                pytest.lazy_fixture("japanese_pretty_table"),
-                """
+"""
+        printed_table = city_data_prettytable.get_string()
+        assert printed_table.strip() == expected_output.strip()
+
+    def test_multi_pattern_outputs_japanese_table(
+        self, japanese_pretty_table: PrettyTable
+    ):
+        expected_output = """
 +--------+------------+----------+
 | Kanji  |  Hiragana  | English  |
 +--------+------------+----------+
@@ -1535,12 +1514,14 @@ class TestMultiPattern:
 |  横浜  |  よこはま  | Yokohama |
 +--------+------------+----------+
 
-""",
-                "Japanese table",
-            ),
-            (
-                pytest.lazy_fixture("emoji_pretty_table"),
-                """
+"""
+        printed_table = japanese_pretty_table.get_string()
+        assert printed_table.strip() == expected_output.strip()
+
+    def test_multi_pattern_outputs_emoji_table(
+        self, emoji_pretty_table: PrettyTable
+    ):
+        expected_output = """
 +-----------------+-----------------+
 |   Thunderbolt   |    Lightning    |
 +-----------------+-----------------+
@@ -1550,18 +1531,9 @@ class TestMultiPattern:
 | \x1b[38;5;228;5m    ⚡\x1b[38;5;111;25mʻ ʻ\x1b[38;5;228;5m⚡\x1b[38;5;111;25mʻ ʻ \x1b[0m | \x1b[38;5;21;1m  ‚ʻ\x1b[38;5;228;5m⚡\x1b[38;5;21;25mʻ‚\x1b[38;5;228;5m⚡\x1b[38;5;21;25m‚ʻ   \x1b[0m |
 |  \x1b[38;5;111m    ʻ ʻ ʻ ʻ  \x1b[0m  |  \x1b[38;5;21;1m  ‚ʻ‚ʻ\x1b[38;5;228;5m⚡\x1b[38;5;21;25mʻ‚ʻ   \x1b[0m |
 +-----------------+-----------------+
-            """,  # noqa: E501
-                "Emoji table",
-            ),
-        ],
-    )
-    def test_multi_pattern_outputs(
-        self, pt: PrettyTable, expected_output: str, test_type: str
-    ):
-        printed_table = pt.get_string()
-        assert (
-            printed_table.strip() == expected_output.strip()
-        ), f"Error output for test output of type {test_type}"
+            """
+        printed_table = emoji_pretty_table.get_string()
+        assert printed_table.strip() == expected_output.strip()
 
 
 def test_paginate():
