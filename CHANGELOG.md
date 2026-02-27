@@ -1,5 +1,10 @@
 # PrettyTable 1.0.1 and newer
 
+- Changed error handling throughout the library so that invalid arguments
+  raise specific built-in exceptions (ValueError, TypeError, IndexError)
+  instead of the generic ``Exception`` type.  This makes it easier for
+  callers to catch only the errors they care about.
+
 See GitHub Releases:
 
 - https://github.com/jazzband/prettytable/releases
