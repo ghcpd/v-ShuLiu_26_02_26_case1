@@ -1,3 +1,14 @@
+# PrettyTable Unreleased
+
+## Changed
+
+- **Exception types are now more specific**: PrettyTable now raises specific built-in exception types instead of generic `Exception`:
+  - `ValueError` for invalid argument values (e.g., invalid alignment, wrong field count)
+  - `TypeError` for type mismatches (e.g., expecting a dictionary but received a string)
+  - `IndexError` for index-related errors (e.g., invalid row index, out-of-bounds deletion)
+  
+  This allows callers to catch only the specific problems they need to handle, improving error handling in applications that use PrettyTable.
+
 # PrettyTable 1.0.1 and newer
 
 See GitHub Releases:
