@@ -3,6 +3,7 @@
 See GitHub Releases:
 
 - https://github.com/jazzband/prettytable/releases
+- Improved error handling by raising built-in exceptions (`ValueError`, `TypeError`, `IndexError`) instead of using bare `Exception`.
 
 # PrettyTable 1.0 - October 4, 2020
 
