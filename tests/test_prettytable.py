@@ -29,6 +29,31 @@ from prettytable import (
     from_json,
 )
 
+# helper fixtures for indirect parameterization of string names
+@pytest.fixture
+def left_hand(request):
+    # interpret the parameter as a fixture name if it's a string
+    val = request.param
+    if isinstance(val, str):
+        return request.getfixturevalue(val)
+    return val
+
+@pytest.fixture
+
+def right_hand(request):
+    val = request.param
+    if isinstance(val, str):
+        return request.getfixturevalue(val)
+    return val
+
+@pytest.fixture
+
+def pt(request):
+    val = request.param
+    if isinstance(val, str):
+        return request.getfixturevalue(val)
+    return val
+
 
 def helper_table(rows=3):
     t = PrettyTable(["Field 1", "Field 2", "Field 3"])
@@ -170,14 +195,15 @@ class TestBuildEquivalence:
         ["left_hand", "right_hand"],
         [
             (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("col_prettytable"),
+                "row_prettytable",
+                "col_prettytable",
             ),
             (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("mix_prettytable"),
+                "row_prettytable",
+                "mix_prettytable",
             ),
         ],
+        indirect=["left_hand", "right_hand"],
     )
     def test_equivalence_ASCII(self, left_hand: PrettyTable, right_hand: PrettyTable):
         assert left_hand.get_string() == right_hand.get_string()
@@ -186,14 +212,15 @@ class TestBuildEquivalence:
         ["left_hand", "right_hand"],
         [
             (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("col_prettytable"),
+                "row_prettytable",
+                "col_prettytable",
             ),
             (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("mix_prettytable"),
+                "row_prettytable",
+                "mix_prettytable",
             ),
         ],
+        indirect=["left_hand", "right_hand"],
     )
     def test_equivalence_HTML(self, left_hand: PrettyTable, right_hand: PrettyTable):
         assert left_hand.get_html_string() == right_hand.get_html_string()
@@ -202,14 +229,15 @@ class TestBuildEquivalence:
         ["left_hand", "right_hand"],
         [
             (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("col_prettytable"),
+                "row_prettytable",
+                "col_prettytable",
             ),
             (
-                pytest.lazy_fixture("row_prettytable"),
-                pytest.lazy_fixture("mix_prettytable"),
+                "row_prettytable",
+                "mix_prettytable",
             ),
         ],
+        indirect=["left_hand", "right_hand"],
     )
     def test_equivalence_latex(self, left_hand: PrettyTable, right_hand: PrettyTable):
         assert left_hand.get_latex_string() == right_hand.get_latex_string()
@@ -1503,7 +1531,7 @@ class TestMultiPattern:
         ["pt", "expected_output", "test_type"],
         [
             (
-                pytest.lazy_fixture("city_data_prettytable"),
+                "city_data_prettytable",
                 """
 +-----------+------+------------+-----------------+
 | City name | Area | Population | Annual Rainfall |
@@ -1520,7 +1548,7 @@ class TestMultiPattern:
                 "English Table",
             ),
             (
-                pytest.lazy_fixture("japanese_pretty_table"),
+                "japanese_pretty_table",
                 """
 +--------+------------+----------+
 | Kanji  |  Hiragana  | English  |
@@ -1539,7 +1567,7 @@ class TestMultiPattern:
                 "Japanese table",
             ),
             (
-                pytest.lazy_fixture("emoji_pretty_table"),
+                "emoji_pretty_table",
                 """
 +-----------------+-----------------+
 |   Thunderbolt   |    Lightning    |
@@ -1554,6 +1582,7 @@ class TestMultiPattern:
                 "Emoji table",
             ),
         ],
+        indirect=["pt"],
     )
     def test_multi_pattern_outputs(
         self, pt: PrettyTable, expected_output: str, test_type: str
@@ -1715,7 +1744,7 @@ class TestCustomFormatter:
         pt = PrettyTable()
         with pytest.raises(Exception) as e:
             pt.custom_format = "Some String"
-        assert "The custom_format property need to be a dictionary or callable" in str(
+        assert "The custom_format property needs to be a dictionary or callable" in str(
             e.value
         )
 
@@ -1782,8 +1811,7 @@ class TestCustomFormatter:
 | 01 Feb 2021 | February | 54321.123 | 87,654,321 |
 +-------------+----------+-----------+------------+
 """.strip()
-        )
-
+)
 
 class TestRepr:
     def test_default_repr(self, row_prettytable: PrettyTable):

@@ -94,6 +94,13 @@ some of your table in one way and some of it in the other. Tables built this way
 kind of confusing for other people to read, though, so don't do this unless you have a
 good reason.
 
+> **Error handling:** many methods in PrettyTable now raise specific built-in
+> exceptions instead of the generic `Exception`. For example, passing the wrong
+> number of values to `add_row` triggers a `ValueError`, deleting a nonexistent
+> row raises `IndexError`, and providing an invalid type for a formatter produces
+> `TypeError`. Catching these specific types makes it easier to handle errors
+> precisely.
+
 #### Importing data from a CSV file
 
 If you have your table data in a comma-separated values file (.csv), you can read this

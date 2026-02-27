@@ -41,6 +41,7 @@ import re
 import textwrap
 from html import escape
 from html.parser import HTMLParser
+from typing import Iterable, Sequence, Callable, Any, Dict, Optional, Union
 
 import wcwidth
 
@@ -299,7 +300,7 @@ class PrettyTable:
         else:
             raise AttributeError(name)
 
-    def __getitem__(self, index):
+    def __getitem__(self, index: Union[int, slice]) -> "PrettyTable":
 
         new = PrettyTable()
         new.field_names = self.field_names
@@ -312,7 +313,8 @@ class PrettyTable:
         elif isinstance(index, int):
             new.add_row(self._rows[index])
         else:
-            raise Exception(f"Index {index} is invalid, must be an integer or slice")
+            # Non-int/slice access is treated as an invalid index.
+            raise IndexError(f"Index {index} is invalid, must be an integer or slice")
         return new
 
     def __str__(self):
@@ -405,143 +407,117 @@ class PrettyTable:
         elif option == "attributes":
             self._validate_attributes(option, val)
 
-    def _validate_field_names(self, val):
+    def _validate_field_names(self, val: Iterable[Any]) -> None:
         # Check for appropriate length
         if self._field_names:
-            try:
-                assert len(val) == len(self._field_names)
-            except AssertionError:
-                raise Exception(
+            if len(val) != len(self._field_names):
+                raise ValueError(
                     "Field name list has incorrect number of values, "
                     f"(actual) {len(val)}!={len(self._field_names)} (expected)"
                 )
         if self._rows:
-            try:
-                assert len(val) == len(self._rows[0])
-            except AssertionError:
-                raise Exception(
+            if len(val) != len(self._rows[0]):
+                raise ValueError(
                     "Field name list has incorrect number of values, "
                     f"(actual) {len(val)}!={len(self._rows[0])} (expected)"
                 )
         # Check for uniqueness
-        try:
-            assert len(val) == len(set(val))
-        except AssertionError:
-            raise Exception("Field names must be unique")
+        if len(val) != len(set(val)):
+            raise ValueError("Field names must be unique")
 
-    def _validate_none_format(self, val):
-        try:
-            if val is not None:
-                assert isinstance(val, str)
-        except AssertionError:
-            raise Exception(
+    def _validate_none_format(self, val: Optional[str]) -> None:
+        if val is not None and not isinstance(val, str):
+            raise TypeError(
                 "Replacement for None value must be a string if being supplied."
             )
 
-    def _validate_header_style(self, val):
-        try:
-            assert val in ("cap", "title", "upper", "lower", None)
-        except AssertionError:
-            raise Exception(
+    def _validate_header_style(self, val: Optional[str]) -> None:
+        if val not in ("cap", "title", "upper", "lower", None):
+            raise ValueError(
                 "Invalid header style, use cap, title, upper, lower or None"
             )
 
-    def _validate_align(self, val):
-        try:
-            assert val in ["l", "c", "r"]
-        except AssertionError:
-            raise Exception(f"Alignment {val} is invalid, use l, c or r")
+    def _validate_align(self, val: str) -> None:
+        if val not in ["l", "c", "r"]:
+            raise ValueError(f"Alignment {val} is invalid, use l, c or r")
 
-    def _validate_valign(self, val):
-        try:
-            assert val in ["t", "m", "b", None]
-        except AssertionError:
-            raise Exception(f"Alignment {val} is invalid, use t, m, b or None")
+    def _validate_valign(self, val: Optional[str]) -> None:
+        if val not in ["t", "m", "b", None]:
+            raise ValueError(f"Alignment {val} is invalid, use t, m, b or None")
 
-    def _validate_nonnegative_int(self, name, val):
+    def _validate_nonnegative_int(self, name: str, val: Any) -> None:
         try:
-            assert int(val) >= 0
-        except AssertionError:
-            raise Exception(f"Invalid value for {name}: {val}")
+            iv = int(val)
+        except Exception:
+            raise TypeError(f"Invalid value for {name}: {val}")
+        if iv < 0:
+            raise ValueError(f"Invalid value for {name}: {val}")
 
-    def _validate_true_or_false(self, name, val):
-        try:
-            assert val in (True, False)
-        except AssertionError:
-            raise Exception(f"Invalid value for {name}. Must be True or False.")
+    def _validate_true_or_false(self, name: str, val: Any) -> None:
+        if val not in (True, False):
+            raise ValueError(f"Invalid value for {name}. Must be True or False.")
 
-    def _validate_int_format(self, name, val):
+    def _validate_int_format(self, name: str, val: Any) -> None:
         if val == "":
             return
-        try:
-            assert isinstance(val, str)
-            assert val.isdigit()
-        except AssertionError:
-            raise Exception(
+        if not isinstance(val, str) or not val.isdigit():
+            raise ValueError(
                 f"Invalid value for {name}. Must be an integer format string."
             )
 
-    def _validate_float_format(self, name, val):
+    def _validate_float_format(self, name: str, val: Any) -> None:
         if val == "":
             return
-        try:
-            assert isinstance(val, str)
-            assert "." in val
-            bits = val.split(".")
-            assert len(bits) <= 2
-            assert bits[0] == "" or bits[0].isdigit()
-            assert (
-                bits[1] == ""
-                or bits[1].isdigit()
-                or (bits[1][-1] == "f" and bits[1].rstrip("f").isdigit())
-            )
-        except AssertionError:
-            raise Exception(f"Invalid value for {name}. Must be a float format string.")
+        if not isinstance(val, str):
+            raise ValueError(f"Invalid value for {name}. Must be a float format string.")
+        if "." not in val:
+            raise ValueError(f"Invalid value for {name}. Must be a float format string.")
+        bits = val.split(".")
+        if len(bits) > 2:
+            raise ValueError(f"Invalid value for {name}. Must be a float format string.")
+        if not (bits[0] == "" or bits[0].isdigit()):
+            raise ValueError(f"Invalid value for {name}. Must be a float format string.")
+        if not (
+            bits[1] == ""
+            or bits[1].isdigit()
+            or (bits[1][-1] == "f" and bits[1].rstrip("f").isdigit())
+        ):
+            raise ValueError(f"Invalid value for {name}. Must be a float format string.")
 
-    def _validate_function(self, name, val):
-        try:
-            assert hasattr(val, "__call__")
-        except AssertionError:
-            raise Exception(f"Invalid value for {name}. Must be a function.")
+    def _validate_function(self, name: str, val: Any) -> None:
+        if not hasattr(val, "__call__"):
+            # A non-callable is a value error in the context of formatting or
+            # other value validation.  Although it is a type issue, callers
+            # generally expect ValueError for invalid argument values.
+            raise ValueError(f"Invalid value for {name}. Must be a function.")
 
-    def _validate_hrules(self, name, val):
-        try:
-            assert val in (ALL, FRAME, HEADER, NONE)
-        except AssertionError:
-            raise Exception(
+    def _validate_hrules(self, name: str, val: Any) -> None:
+        if val not in (ALL, FRAME, HEADER, NONE):
+            raise ValueError(
                 f"Invalid value for {name}. Must be ALL, FRAME, HEADER or NONE."
             )
 
-    def _validate_vrules(self, name, val):
-        try:
-            assert val in (ALL, FRAME, NONE)
-        except AssertionError:
-            raise Exception(f"Invalid value for {name}. Must be ALL, FRAME, or NONE.")
+    def _validate_vrules(self, name: str, val: Any) -> None:
+        if val not in (ALL, FRAME, NONE):
+            raise ValueError(f"Invalid value for {name}. Must be ALL, FRAME, or NONE.")
 
-    def _validate_field_name(self, name, val):
-        try:
-            assert (val in self._field_names) or (val is None)
-        except AssertionError:
-            raise Exception(f"Invalid field name: {val}")
+    def _validate_field_name(self, name: str, val: Any) -> None:
+        if not ((val in self._field_names) or (val is None)):
+            raise ValueError(f"Invalid field name: {val}")
 
-    def _validate_all_field_names(self, name, val):
-        try:
-            for x in val:
-                self._validate_field_name(name, x)
-        except AssertionError:
-            raise Exception("Fields must be a sequence of field names")
+    def _validate_all_field_names(self, name: str, val: Any) -> None:
+        if not hasattr(val, "__iter__"):
+            raise TypeError("Fields must be a sequence of field names")
+        for x in val:
+            self._validate_field_name(name, x)
 
-    def _validate_single_char(self, name, val):
-        try:
-            assert _str_block_width(val) == 1
-        except AssertionError:
-            raise Exception(f"Invalid value for {name}. Must be a string of length 1.")
+    def _validate_single_char(self, name: str, val: Any) -> None:
+        if _str_block_width(val) != 1:
+            raise ValueError(f"Invalid value for {name}. Must be a string of length 1.")
 
-    def _validate_attributes(self, name, val):
-        try:
-            assert isinstance(val, dict)
-        except AssertionError:
-            raise Exception("Attributes must be a dictionary of name/value pairs")
+    def _validate_attributes(self, name: str, val: Any) -> None:
+        if not isinstance(val, dict):
+            raise TypeError("Attributes must be a dictionary of name/value pairs")
 
     ##############################
     # ATTRIBUTE MANAGEMENT       #
@@ -923,8 +899,8 @@ class PrettyTable:
             for field in self._field_names:
                 self._custom_format[field] = val
         else:
-            raise Exception(
-                "The custom_format property need to be a dictionary or callable"
+            raise TypeError(
+                "The custom_format property needs to be a dictionary or callable"
             )
 
     @property
@@ -1231,7 +1207,16 @@ class PrettyTable:
     # PRESET STYLE LOGIC         #
     ##############################
 
-    def set_style(self, style):
+    def set_style(self, style: int) -> None:
+        """Apply one of the built-in table styles.
+
+        Arguments:
+            style: one of the constants defined at module-level (e.g. DEFAULT,
+                MARKDOWN, etc.).
+
+        Raises:
+            ValueError: if *style* is not a recognised preset.
+        """
 
         if style == DEFAULT:
             self._set_default_style()
@@ -1250,7 +1235,7 @@ class PrettyTable:
         elif style == RANDOM:
             self._set_random_style()
         else:
-            raise Exception("Invalid pre-set style")
+            raise ValueError("Invalid pre-set style")
 
     def _set_orgmode_style(self):
         self._set_default_style()
@@ -1350,7 +1335,7 @@ class PrettyTable:
     # DATA INPUT METHODS         #
     ##############################
 
-    def add_rows(self, rows):
+    def add_rows(self, rows: Iterable[Iterable[Any]]) -> None:
 
         """Add rows to the table
 
@@ -1361,17 +1346,21 @@ class PrettyTable:
         for row in rows:
             self.add_row(row)
 
-    def add_row(self, row):
+    def add_row(self, row: Iterable[Any]) -> None:
 
         """Add a row to the table
 
         Arguments:
 
         row - row of data, should be a list with as many elements as the table
-        has fields"""
+        has fields
+
+        Raises:
+            ValueError: if the length of *row* doesn't match the number of fields.
+        """
 
         if self._field_names and len(row) != len(self._field_names):
-            raise Exception(
+            raise ValueError(
                 "Row has incorrect number of values, "
                 f"(actual) {len(row)}!={len(self._field_names)} (expected)"
             )
@@ -1379,22 +1368,29 @@ class PrettyTable:
             self.field_names = [f"Field {n + 1}" for n in range(0, len(row))]
         self._rows.append(list(row))
 
-    def del_row(self, row_index):
+    def del_row(self, row_index: int) -> None:
 
         """Delete a row from the table
 
         Arguments:
 
-        row_index - The index of the row you want to delete.  Indexing starts at 0."""
+        row_index - The index of the row you want to delete.  Indexing starts at 0.
 
-        if row_index > len(self._rows) - 1:
-            raise Exception(
+        Raises:
+            IndexError: if *row_index* is outside the valid range.
+            TypeError: if *row_index* is not an integer.
+        """
+
+        if not isinstance(row_index, int):
+            raise TypeError("row_index must be an integer")
+        if row_index < 0 or row_index >= len(self._rows):
+            raise IndexError(
                 f"Can't delete row at index {row_index}, "
                 f"table only has {len(self._rows)} rows"
             )
         del self._rows[row_index]
 
-    def add_column(self, fieldname, column, align="c", valign="t"):
+    def add_column(self, fieldname: str, column: Iterable[Any], align: str = "c", valign: str = "t") -> None:
 
         """Add a column to the table.
 
@@ -1406,7 +1402,12 @@ class PrettyTable:
         align - desired alignment for this column - "l" for left, "c" for centre and
             "r" for right
         valign - desired vertical alignment for new columns - "t" for top,
-            "m" for middle and "b" for bottom"""
+            "m" for middle and "b" for bottom
+
+        Raises:
+            ValueError: if the length of *column* doesn't match the number of
+                existing rows.
+        """
 
         if len(self._rows) in (0, len(column)):
             self._validate_align(align)
@@ -1419,7 +1420,7 @@ class PrettyTable:
                     self._rows.append([])
                 self._rows[i].append(column[i])
         else:
-            raise Exception(
+            raise ValueError(
                 f"Column length {len(column)} does not match number of rows "
                 f"{len(self._rows)}"
             )
@@ -1434,16 +1435,20 @@ class PrettyTable:
         for i, row in enumerate(self._rows):
             row.insert(0, i + 1)
 
-    def del_column(self, fieldname):
+    def del_column(self, fieldname: str) -> None:
 
         """Delete a column from the table
 
         Arguments:
 
-        fieldname - The field name of the column you want to delete."""
+        fieldname - The field name of the column you want to delete.
+
+        Raises:
+            ValueError: if *fieldname* is not one of the table's fields.
+        """
 
         if fieldname not in self._field_names:
-            raise Exception(
+            raise ValueError(
                 "Can't delete column %r which is not a field name of this table."
                 " Field names are: %s"
                 % (fieldname, ", ".join(map(repr, self._field_names)))
@@ -2424,17 +2429,18 @@ def from_html(html_code, **kwargs):
     return parser.tables
 
 
-def from_html_one(html_code, **kwargs):
+def from_html_one(html_code: str, **kwargs) -> "PrettyTable":
     """
-    Generates a PrettyTables from a string of HTML code which contains only a
+    Generates a PrettyTable from a string of HTML code which contains only a
     single <table>
+
+    Raises:
+        ValueError: if more than one table is found in *html_code*.
     """
 
     tables = from_html(html_code, **kwargs)
-    try:
-        assert len(tables) == 1
-    except AssertionError:
-        raise Exception(
+    if len(tables) != 1:
+        raise ValueError(
             "More than one <table> in provided HTML code. Use from_html instead."
         )
     return tables[0]
